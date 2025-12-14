@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Người Dùng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-light p-4">
+
+<div class="container bg-white p-4 rounded shadow">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-dark"><i class="fas fa-users-cog"></i> Quản lý Tài Khoản</h3>
+        <a href="/admin/dashboard" class="btn btn-outline-primary">Về Dashboard</a>
+    </div>
+
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Họ Tên</th>
+                <th>Email</th>
+                <th style="width: 150px;">Mật khẩu</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr class="{% if u.get('is_locked') %}table-danger{% endif %}">
+                <td>{{ u.id }}</td>
+                <td class="fw-bold">{{ u.name }}</td>
+                <td>{{ u.email }}</td>
+
+                <td>
+                    <span class="fw-bold text-danger bg-light px-2 border rounded">
+                        {{ u.password }}
+                    </span>
+                </td>
+
+                <td>
+                    {% if u.id == 'admin' or u.role == 'admin' %}
+                        <span class="badge bg-danger">ADMIN</span>
+                    {% else %}
+                        <span class="badge bg-primary">Khách</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.get('is_locked') %}
+                        <span class="text-danger fw-bold"><i class="fas fa-lock"></i> Đã khóa</span>
+                    {% else %}
+                        <span class="text-success"><i class="fas fa-check-circle"></i> Hoạt động</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if u.id != 'admin' and u.role != 'admin' %}
+                        {% if u.get('is_locked') %}
+                            <a href="/admin/user/toggle_lock/{{ u.id }}" class="btn btn-sm btn-success fw-bold">
+                                <i class="fas fa-unlock"></i> Mở
+                            </a>
+                        {% else %}
+                            <a href="/admin/user/toggle_lock/{{ u.id }}" class="btn btn-sm btn-danger" onclick="return confirm('Khóa tài khoản này?')">
+                                <i class="fas fa-ban"></i> Khóa
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

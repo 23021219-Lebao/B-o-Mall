@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ p.name }} - Bảo Mall</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3081/3081986.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f5f5f5; font-family: sans-serif; }
+
+        /* MÀU CAM SHOPPEE */
+        .shopee-bg { background: linear-gradient(-180deg,#f53d2d,#f63); color: white; }
+
+        /* CSS ẢNH SẢN PHẨM */
+        .main-image-container { border: 1px solid #eee; border-radius: 5px; overflow: hidden; cursor: pointer; background: white; }
+        .thumb-img {
+            width: 100%; height: 70px; object-fit: contain; border: 1px solid #ddd;
+            border-radius: 4px; cursor: pointer; transition: 0.2s; background: white;
+        }
+        .thumb-img:hover, .thumb-img.active { border-color: #ee4d2d; border-width: 2px; }
+
+        /* CSS NÚT SIZE/MÀU */
+        .btn-check:checked + .btn-outline-danger { background-color: #ee4d2d; color: white; }
+        .btn-outline-danger { color: #555; border-color: #ccc; }
+        .btn-outline-danger:hover { border-color: #ee4d2d; color: #ee4d2d; }
+
+        /* CSS THẺ CARD SẢN PHẨM LIÊN QUAN */
+        .card:hover { border: 1px solid #ee4d2d; transform: translateY(-2px); transition: 0.2s; }
+    </style>
+</head>
+<body>
+
+<div class="shopee-bg sticky-top py-2 shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a href="/" class="text-white text-decoration-none h4 fw-bold mb-0">
+            <i class="fas fa-arrow-left me-2"></i> Bảo Mall
+        </a>
+
+        <a href="/cart" class="text-white text-decoration-none position-relative fs-5 me-2">
+            <i class="fas fa-shopping-cart"></i>
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-white text-danger border border-danger" style="font-size: 10px;">{{ cart_qty }}</span>
+        </a>
+    </div>
+</div>
+
+<div class="container mt-3">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-muted">Trang chủ</a></li>
+            <li class="breadcrumb-item active text-dark fw-bold">{{ p.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="bg-white p-3 rounded shadow-sm mb-3">
+        <div class="row">
+            <div class="col-md-5">
+                <div class="main-image-container mb-2">
+                    <img id="mainImg" src="{{ p.img }}" class="w-100" style="height: 400px; object-fit: contain;">
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-2">
+                        <img src="{{ p.img }}" class="thumb-img active" onclick="changeImage(this, '{{ p.img }}')">
+                    </div>
+                    {% if p.images %}
+                        {% for img_url in p.images %}
+                            {% if img_url != p.img and loop.index <= 4 %}
+                            <div class="col-2">
+                                <img src="{{ img_url }}" class="thumb-img" onclick="changeImage(this, '{{ img_url }}')">
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <h3 class="fw-bold">{{ p.name }}</h3>
+
+            <div class="text-warning mb-2">
+                <span class="fw-bold text-danger border-bottom border-danger me-2">{{ p.rating }}</span>
+                {% for i in range(5) %}
+                    {% if i < p.rating|int %}<i class="fas fa-star"></i>{% else %}<i class="far fa-star"></i>{% endif %}
+                {% endfor %}
+
+                <span class="text-muted ms-2 small">
+                    | {{ p.get('vote_count', 0) }} Đánh giá
+                    | Đã bán {{ p.sold }}
+                </span>
+            </div>
+
+                <div class="bg-light p-3 rounded mb-3">
+                    <h2 class="text-danger fw-bold mb-0" id="displayPrice">{{ p.price | vnd | replace(',', '.') }}</h2>
+                    {% if p.old_price > 0 %}
+                    <span class="text-decoration-line-through text-muted">{{ p.old_price | vnd | replace(',', '.') }}</span>
+                    <span class="badge bg-danger ms-2">GIẢM {{ ((1 - p.price/p.old_price)*100)|int }}%</span>
+                    {% endif %}
+                </div>
+
+                <form action="/add_to_cart" method="POST">
+                    <input type="hidden" name="product_id" value="{{ p.id }}">
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-2 text-secondary">Màu sắc:</label><br>
+                        {% for c in p.colors %}
+                        <input type="radio" class="btn-check" name="color" id="color_{{ loop.index }}" value="{{ c }}" {% if loop.first %}checked{% endif %} required>
+                        <label class="btn btn-outline-danger btn-sm me-2 mb-2" for="color_{{ loop.index }}">{{ c }}</label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="fw-bold mb-2 text-secondary">Kích cỡ:</label><br>
+                        {% for s in p.sizes %}
+                            {% if s is mapping %}
+                                <input type="radio" class="btn-check size-selector" name="size" id="size_{{ loop.index }}"
+                                       value="{{ s.name }}" data-price="{{ s.price }}" {% if loop.first %}checked{% endif %} required>
+                                <label class="btn btn-outline-danger btn-sm me-2 mb-2" for="size_{{ loop.index }}">
+                                    {{ s.name }}
+                                </label>
+                            {% else %}
+                                <input type="radio" class="btn-check size-selector" name="size" id="size_{{ loop.index }}"
+                                       value="{{ s }}" data-price="{{ p.price }}" {% if loop.first %}checked{% endif %} required>
+                                <label class="btn btn-outline-danger btn-sm me-2 mb-2" for="size_{{ loop.index }}">{{ s }}</label>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-4 d-flex align-items-center">
+                        <label class="fw-bold me-3 text-secondary">Số lượng:</label>
+                        <input type="number" name="quantity" value="1" min="1" class="form-control" style="width: 70px;">
+                        <span class="ms-2 text-muted small">{{ p.sold }} sản phẩm có sẵn</span>
+                    </div>
+
+                    <button type="submit" name="redirect" value="cart" class="btn btn-danger btn-lg me-2 shadow-sm"><i class="fas fa-shopping-cart"></i> Mua ngay</button>
+                    <button type="submit" class="btn btn-outline-danger btn-lg shadow-sm"><i class="fas fa-cart-plus"></i> Thêm vào giỏ</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-9">
+            <div class="bg-white p-4 rounded shadow-sm mb-3">
+                <h5 class="fw-bold bg-light p-2 rounded">CHI TIẾT SẢN PHẨM</h5>
+                <p class="text-secondary" style="white-space: pre-line;">{{ p.desc }}</p>
+            </div>
+
+            <div class="bg-white p-4 rounded shadow-sm mb-3">
+                <h5 class="fw-bold bg-light p-2 rounded">ĐÁNH GIÁ SẢN PHẨM</h5>
+                {% if reviews %}
+                    {% for r in reviews %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex align-items-center mb-1">
+                            <img src="https://ui-avatars.com/api/?name={{ r.customer }}&background=random" class="rounded-circle me-2" width="30">
+                            <span class="fw-bold me-2">{{ r.customer }}</span>
+                            <span class="text-warning small">
+                                {% for i in range(5) %}
+                                    {% if i < r.star %}<i class="fas fa-star"></i>{% else %}<i class="far fa-star"></i>{% endif %}
+                                {% endfor %}
+                            </span>
+                        </div>
+                        <div class="text-muted small mb-2">{{ r.date }} | Phân loại hàng: Tiêu chuẩn</div>
+                        <p class="mb-0">{{ r.comment }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted text-center py-3">Chưa có đánh giá nào.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <h6 class="fw-bold text-secondary mb-3">CÓ THỂ BẠN THÍCH</h6>
+            {% for rp in related %}
+            <div class="card border-0 shadow-sm mb-3">
+                <a href="/product/{{ rp.id }}" class="text-decoration-none text-dark">
+                    <img src="{{ rp.img }}" class="card-img-top p-2" style="height: 150px; object-fit: contain;">
+                    <div class="card-body p-2">
+                        <h6 class="card-title text-truncate mb-1" style="font-size: 14px;">{{ rp.name }}</h6>
+                        <div class="text-danger fw-bold">{{ rp.price | vnd | replace(',', '.') }}</div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="shopee-bg mt-5 pt-4 pb-4 text-white shadow-lg">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                <h5 class="fw-bold text-white mb-2"><i class="fas fa-shopping-bag"></i> Bảo Mall</h5>
+                <p class="mb-0 fw-bold" style="font-size: 15px; line-height: 1.6;">
+                    © Bảo Mall - Siêu thị online số 1 Việt Nam.<br>
+                    Code bởi <span class="text-warning bg-white px-2 rounded text-dark shadow-sm">Bảo đẹp trai</span>
+                </p>
+            </div>
+
+            <div class="col-md-6 text-center text-md-end">
+                <p class="fw-bold mb-2">Hỗ trợ khách hàng:</p>
+                <a href="https://www.facebook.com/lequocbao.16.09.2005" target="_blank" class="btn btn-outline-light rounded-pill me-2 btn-sm">
+                    <i class="fab fa-facebook"></i> Facebook
+                </a>
+                <a href="https://zalo.me/0966371693" target="_blank" class="btn btn-light rounded-pill text-primary fw-bold border-0 btn-sm">
+                    <i class="fas fa-comment-dots"></i> Chat Zalo
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function changeImage(element, src) {
+        document.getElementById('mainImg').src = src;
+        document.querySelectorAll('.thumb-img').forEach(el => el.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    const priceDisplay = document.getElementById('displayPrice');
+    const sizeRadios = document.querySelectorAll('.size-selector');
+
+    function formatMoney(amount) {
+        return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " đ";
+    }
+
+    sizeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            const price = this.getAttribute('data-price');
+            priceDisplay.innerText = formatMoney(price);
+        });
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

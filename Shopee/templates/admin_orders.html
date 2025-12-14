@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản Lý Đơn Hàng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        
+        /* Màu badge trạng thái */
+        .status-Mới { background-color: #ffc107; color: #000; }
+        .status-Giao { background-color: #17a2b8; color: #fff; }
+        .status-Xong { background-color: #28a745; color: #fff; }
+        .status-Hủy { background-color: #dc3545; color: #fff; }
+
+        /* Chấm màu */
+        .color-dot {
+            width: 10px; height: 10px;
+            display: inline-block;
+            border-radius: 50%;
+            border: 1px solid #999;
+            margin-right: 3px;
+        }
+
+        .table td {
+            vertical-align: middle;
+            padding: 12px 10px;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+<div class="container-fluid bg-white p-4 rounded shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-primary"><i class="fas fa-clipboard-list"></i> Danh Sách Đơn Hàng</h3>
+        <div>
+            <a href="/admin/dashboard" class="btn btn-outline-secondary me-2">Quản lý Sản Phẩm</a>
+            <a href="/" class="btn btn-outline-dark">Về Shop</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark text-center">
+                <tr>
+                    <th>Mã Đơn</th>
+                    <th>Thời Gian</th>
+                    <th>Khách Hàng</th>
+                    <th style="width: 35%;">Sản Phẩm</th>
+                    <th>Tổng Tiền</th> <th>Trạng Thái</th>
+                    <th>Hành Động</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td class="fw-bold text-secondary text-center">#{{ order['id'] }}</td>
+                    
+                    <td class="text-center"><small>{{ order.get('time', order.get('date_created')) }}</small></td>
+                    
+                    <td>
+                        <div class="fw-bold text-primary">{{ order.get('customer', order.get('customer_name')) }}</div>
+                        <small class="text-muted"><i class="fas fa-phone-alt"></i> {{ order.get('phone') }}</small>
+                        <div class="small text-muted fst-italic mt-1">{{ order.get('address', '') }}</div>
+                    </td>
+                    
+                    <td>
+                        <ul class="list-unstyled mb-0">
+                            {% for item in order.get('items', []) %}
+                            <li class="border-bottom py-2 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold">{{ item.get('name', item.get('product_name')) }}</div>
+                                    <div class="d-flex gap-2 mt-1">
+                                        <span class="badge bg-light text-dark border">
+                                            Size: {{ item.get('size', 'Free') }}
+                                        </span>
+                                        <span class="badge bg-light text-dark border d-flex align-items-center">
+                                            <span class="color-dot" style="background-color: {{ item.get('color_code', '#ccc') }}"></span>
+                                            {{ item.get('color', 'Chuẩn') }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <span class="badge bg-primary rounded-pill">x{{ item.get('qty', item.get('quantity', 1)) }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    
+                    <td class="text-end">
+                        <div class="text-danger fw-bold fs-6">
+                            {{ "{:,.0f}".format(order.get('total', order.get('total_price', 0))) }} đ
+                        </div>
+                        
+                        {% if order.get('voucher_code') %}
+                        <div class="mt-1">
+                            <span class="badge bg-warning text-dark border border-dark">
+                                <i class="fas fa-ticket-alt"></i> {{ order.get('voucher_code') }}
+                            </span>
+                            {% if order.get('discount_amount') %}
+                            <div class="small text-success mt-1">
+                                (-{{ "{:,.0f}".format(order.get('discount_amount')) }} đ)
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </td>
+                    
+                    <td class="text-center">
+                        <span class="badge status-{{ order.get('status', 'Mới').split()[0] }} px-3 py-2">
+                            {{ order.get('status', 'Mới') }}
+                        </span>
+                    </td>
+                    
+                    <td class="text-center">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                Xử lý
+                            </button>
+                            <ul class="dropdown-menu shadow" data-bs-boundary="viewport">
+                                <li><h6 class="dropdown-header">Cập nhật trạng thái</h6></li>
+                                <li><a class="dropdown-item" href="/admin/order/update/{{ order['id'] }}/Đang giao"><i class="fas fa-truck text-info me-2"></i> Đang giao</a></li>
+                                <li><a class="dropdown-item" href="/admin/order/update/{{ order['id'] }}/Hoàn thành"><i class="fas fa-check text-success me-2"></i> Hoàn thành</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="/admin/order/update/{{ order['id'] }}/Đã hủy"><i class="fas fa-times me-2"></i> Hủy đơn</a></li>
+                            </ul>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">Chưa có đơn hàng nào!</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

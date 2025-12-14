@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đánh giá đơn hàng</title>
+    <link rel="icon" type="gif" href="/static/icon.gif">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .rating-group { display: inline-flex; flex-direction: row-reverse; }
+        .rating-group input { display: none; }
+        .rating-group label { color: #ddd; font-size: 30px; cursor: pointer; transition: 0.2s; padding: 0 5px; }
+        .rating-group input:checked ~ label,
+        .rating-group label:hover,
+        .rating-group label:hover ~ label { color: #ffc107; text-shadow: 0 0 5px #ffc107; }
+    </style>
+</head>
+<body class="bg-light py-5">
+
+<div class="container" style="max-width: 600px;">
+    <div class="card shadow-lg border-0">
+        <div class="card-header bg-danger text-white text-center py-3">
+            <h4 class="fw-bold mb-0">🌟 ĐÁNH GIÁ ĐỂ NHẬN XU</h4>
+            <small>Vui lòng đánh giá sản phẩm để hoàn tất đơn hàng</small>
+        </div>
+
+        <div class="card-body p-4">
+            <form action="/submit_reviews" method="POST">
+                <input type="hidden" name="order_id" value="{{ order['id'] }}">
+
+                {% for item in order['items'] %}
+                <div class="d-flex flex-column mb-4 border-bottom pb-3">
+                    <div class="d-flex align-items-center mb-2">
+                        <img src="{{ item.img }}" width="70" height="70" class="rounded border object-fit-contain">
+                        <div class="ms-3 flex-grow-1">
+                            <h6 class="fw-bold mb-1">{{ item.name }}</h6>
+                            <p class="text-muted small mb-2">Phân loại: {{ item.color }}</p>
+
+                            <div class="rating-group">
+                                <input type="radio" id="star5_{{ item.id }}" name="rating_{{ item.id }}" value="5" checked required>
+                                <label for="star5_{{ item.id }}"><i class="fas fa-star"></i></label>
+
+                                <input type="radio" id="star4_{{ item.id }}" name="rating_{{ item.id }}" value="4">
+                                <label for="star4_{{ item.id }}"><i class="fas fa-star"></i></label>
+
+                                <input type="radio" id="star3_{{ item.id }}" name="rating_{{ item.id }}" value="3">
+                                <label for="star3_{{ item.id }}"><i class="fas fa-star"></i></label>
+
+                                <input type="radio" id="star2_{{ item.id }}" name="rating_{{ item.id }}" value="2">
+                                <label for="star2_{{ item.id }}"><i class="fas fa-star"></i></label>
+
+                                <input type="radio" id="star1_{{ item.id }}" name="rating_{{ item.id }}" value="1">
+                                <label for="star1_{{ item.id }}"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <textarea name="comment_{{ item.id }}" class="form-control bg-light" rows="2" placeholder="Sản phẩm thế nào? Hãy chia sẻ cảm nhận của bạn..."></textarea>
+                </div>
+                {% endfor %}
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-danger btn-lg w-100 fw-bold shadow">
+                        GỬI ĐÁNH GIÁ & HOÀN TẤT
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
